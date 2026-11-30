@@ -38,11 +38,20 @@ def start_run(body: ReconcileBody, user=Depends(require_roles("admin"))):
             "WHERE i.bridge_id=? AND m.voucher_kind='official'",
             (body.bridge_id,),
         ).fetchone()["c"]
-        mismatch = abs(intents - mints)
+        unbacked = conn.execute(
+            "SELECT COUNT(*) c FROM redeem_books rb JOIN lock_intents i ON i.id=rb.intent_id "
+            "WHERE i.bridge_id=? AND rb.status='posted' AND NOT EXISTS ("
+            "SELECT 1 FROM challenge_locks cl WHERE cl.id=rb.challenge_lock_id "
+            "AND cl.intent_id=rb.intent_id AND cl.status='active')",
+            (body.bridge_id,),
+        ).fetchone()["c"]
+        mismatch = abs(intents - mints) + unbacked
         cur = conn.execute(
             "INSERT INTO reconcile_runs(run_code,bridge_id,status,mismatch_count,started_at,finished_at,note)"
             " VALUES(?,?,?,?,?,?,?)",
-            (body.run_code, body.bridge_id, "done", mismatch, time.time(), time.time(), body.note),
+            (body.run_code, body.bridge_id, "done" if unbacked == 0 else "drift", mismatch, time.time(), time.time(), body.note),
         )
         conn.commit()
-        return row_to_dict(conn.execute("SELECT * FROM reconcile_runs WHERE id=?", (cur.lastrowid,)).fetchone())
+        row = row_to_dict(conn.execute("SELECT * FROM reconcile_runs WHERE id=?", (cur.lastrowid,)).fetchone())
+        row["unbacked_posted_redeems"] = unbacked
+        return row

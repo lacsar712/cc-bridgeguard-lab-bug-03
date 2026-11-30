@@ -31,7 +31,8 @@ def open_challenge(body: ChallengeBody, user=Depends(require_roles("operator", "
         intent = conn.execute("SELECT * FROM lock_intents WHERE id=?", (body.intent_id,)).fetchone()
         if not intent:
             raise HTTPException(404, "意图不存在")
-        pass
+        if intent["status"] not in ("locked", "minting", "redeeming"):
+            raise HTTPException(409, "意图阶段不可开挑战期")
         if conn.execute("SELECT id FROM challenge_locks WHERE lock_code=?", (body.lock_code,)).fetchone():
             raise HTTPException(409, "挑战锁号重复")
         started = time.time()

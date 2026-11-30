@@ -1,0 +1,32 @@
+{
+  "label": "redeem_skip_chal 埋雷复现",
+  "case": "赎回落挑战锁埋雷案",
+  "defect": "赎回入账漏检挑战锁仍 posted 致账实漂移",
+  "mine_point": "赎回服务与挑战期服务跨文件跳过挑战锁仍 posted",
+  "fix_package": "bridgeguard-bugfix-03",
+  "category": "其它垂类行业 / 多链铸造赎回对账",
+  "track_a": {
+    "file": "tests/bug_redeem_skip_chal_red.py",
+    "book_prefix": "RDM-BUG03-RED",
+    "expect": "无挑战锁仍入账：整笔拒写，正式赎回册零增"
+  },
+  "track_b": {
+    "file": "tests/bug_redeem_skip_chal_fake.py",
+    "book_prefix": "RDM-BUG03-FAKE",
+    "expect": "赎回册不得把无挑战锁赎映成 posted 假绿"
+  },
+  "track_c": {
+    "file": "tests/bug_redeem_skip_chal_race.py",
+    "book_prefix": "RDM-BUG03-RACE",
+    "expect": "并发争用败方零正式改"
+  },
+  "race": {
+    "resource_key": "修链redeem_skip_chal争用",
+    "duel": "duel_bug_redeem_skip_chal"
+  },
+  "lock_state_snapshot": {
+    "challenge_lock_required": true,
+    "formal_redeem_delta_without_lock": 0,
+    "forbidden_state": "无挑战锁 posted"
+  }
+}

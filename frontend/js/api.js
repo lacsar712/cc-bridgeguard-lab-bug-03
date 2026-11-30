@@ -41,5 +41,6 @@ dashboard: () => req('/api/dashboard'),
     list_risk: () => req('/api/xchain/risk/flags'),
     list_locks: () => req('/api/locks'),
     list_audit: () => req('/api/audit'),
+    redeem_drift: () => req('/api/history/redeem-drift'),
   };
 })();

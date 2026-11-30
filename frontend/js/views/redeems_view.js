@@ -29,27 +29,31 @@ const BGRedeemsView = {
         </ul>
       </details>
       <p v-if="error" class="err">{{ error }}</p>
-      
+      <p class="hint" v-if="driftCount">无挑战锁仍 posted 的赎回册 {{ driftCount }} 笔，账实漂移待核销。</p>
+
         <table class="data-table" v-if="filtered.length">
-          <thead><tr><th>ID</th><th>详情</th><th>状态</th></tr></thead>
+          <thead><tr><th>ID</th><th>册号</th><th>锁态</th><th>详情</th><th>状态</th></tr></thead>
           <tbody>
             <tr v-for="r in filtered" :key="r.id">
               <td>{{ r.id }}</td>
+              <td class="mono">{{ r.book_code }}</td>
+              <td><span class="badge" :class="{ stub: r.lock_ok === false }">{{ r.challenge_state || '—' }}</span></td>
               <td class="mono">{{ JSON.stringify(r).slice(0,120) }}…</td>
-              <td>{{ r.status || r.voucher_kind || '—' }}</td>
+              <td>{{ r.effective_status || r.status || '—' }}</td>
             </tr>
           </tbody>
         </table>
         <p v-else class="hint">暂无记录</p>
     </section>
   `,
-      data() { return { rows: [], error: '', note: '' }; },
+      data() { return { rows: [], error: '', note: '', driftCount: 0 }; },
       async mounted() { await this.reload(); },
       watch: { refreshKey() { this.reload(); } },
       methods: {
         async reload() {
           try {
             this.rows = await BridgeAPI.list_redeems();
+            this.driftCount = this.rows.filter((r) => r.lock_ok === false).length;
             this.error = '';
           } catch (e) { this.error = e.message; }
         },

@@ -32,3 +32,32 @@ def entity_history(entity_type: str, entity_id: int, user=Depends(current_user))
                 (entity_type, entity_id),
             ).fetchall()
         )
+
+
+@router.get("/redeem-drift")
+def redeem_drift(user=Depends(current_user)):
+    """赎册锁态截图：无本意图 active 挑战锁仍 posted 的账实漂移。"""
+    with connect() as conn:
+        rows = rows_to_list(
+            conn.execute(
+                "SELECT rb.*, cl.lock_code, cl.status challenge_lock_status, cl.intent_id challenge_intent_id "
+                "FROM redeem_books rb LEFT JOIN challenge_locks cl ON cl.id=rb.challenge_lock_id "
+                "WHERE rb.status='posted' ORDER BY rb.id"
+            ).fetchall()
+        )
+        out = []
+        for row in rows:
+            if row["challenge_lock_id"] is None or row["challenge_lock_status"] is None:
+                state = "missing"
+            elif row["challenge_intent_id"] != row["intent_id"]:
+                state = "foreign"
+            elif row["challenge_lock_status"] == "active":
+                state = "active"
+            else:
+                state = row["challenge_lock_status"]
+            if state == "active":
+                continue
+            row = dict(row)
+            row["challenge_state"] = state
+            out.append(row)
+        return {"mismatch_count": len(out), "rows": out}

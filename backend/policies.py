@@ -42,6 +42,34 @@ def require_challenge_active(conn: sqlite3.Connection, intent_id: int) -> sqlite
     return row
 
 
+def require_challenge_for_redeem(
+    conn: sqlite3.Connection, intent_id: int, challenge_lock_id: int
+) -> sqlite3.Row:
+    """赎回落库前的挑战锁核验：锁须存在、active 且属于本意图。"""
+    row = conn.execute(
+        "SELECT * FROM challenge_locks WHERE id=? AND intent_id=? AND status='active'",
+        (challenge_lock_id, intent_id),
+    ).fetchone()
+    if not row:
+        raise HTTPException(409, "须先锁定本意图挑战期方可回写赎回册")
+    return row
+
+
+def redeem_challenge_state(conn: sqlite3.Connection, intent_id: int, challenge_lock_id: int | None) -> tuple[str, bool]:
+    """赎回册锁态：active / cleared / foreign / missing。"""
+    if not challenge_lock_id:
+        return "missing", False
+    row = conn.execute("SELECT * FROM challenge_locks WHERE id=?", (challenge_lock_id,)).fetchone()
+    if not row:
+        return "missing", False
+    if row["intent_id"] != intent_id:
+        return "foreign", False
+    if row["status"] == "active":
+        return "active", True
+    return row["status"], False
+
+
+
 def require_redeem_posted(conn: sqlite3.Connection, intent_id: int) -> sqlite3.Row:
     row = conn.execute(
         "SELECT * FROM redeem_books WHERE intent_id=? AND status='posted' ORDER BY id DESC LIMIT 1",

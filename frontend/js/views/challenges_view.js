@@ -31,12 +31,14 @@ const BGChallengesView = {
       <p v-if="error" class="err">{{ error }}</p>
       
         <table class="data-table" v-if="filtered.length">
-          <thead><tr><th>ID</th><th>详情</th><th>状态</th></tr></thead>
+          <thead><tr><th>ID</th><th>锁号</th><th>意图</th><th>详情</th><th>状态</th></tr></thead>
           <tbody>
             <tr v-for="r in filtered" :key="r.id">
               <td>{{ r.id }}</td>
+              <td class="mono">{{ r.lock_code }}</td>
+              <td>{{ r.intent_id }}</td>
               <td class="mono">{{ JSON.stringify(r).slice(0,120) }}…</td>
-              <td>{{ r.status || r.voucher_kind || '—' }}</td>
+              <td><span class="badge" :class="{ stub: r.status !== 'active' }">{{ r.status || '—' }}</span></td>
             </tr>
           </tbody>
         </table>
